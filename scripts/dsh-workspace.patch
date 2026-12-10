@@ -1,0 +1,34 @@
+--- a/tsconfig.base.json
++++ b/tsconfig.base.json
+@@ -28,6 +28,9 @@
+     // not declaration path aliases, keep each package/vendor source compiled
+     // under its own tsconfig boundary.
+     "paths": {
++      "@deepseek-ai/dsh-host-memory": ["./packages/host/memory/src/index.ts"],
++      "@deepseek-ai/dsh-host-memory/types": ["./packages/host/memory/src/types.ts"],
++      "@deepseek-ai/dsh-host-memory/src/*": ["./packages/host/memory/src/*"],
+       "@deepseek-ai/dsh-experimental-session-search": ["./packages/experimental/session-search/src/index.ts"],
+       "@deepseek-ai/dsh-experimental-ralph-bundle": ["./packages/experimental/ralph-bundle/src/index.ts"],
+       "@deepseek-ai/dsh-experimental-terminal-bundle": ["./packages/experimental/terminal-bundle/src/index.ts"],
+--- a/tsconfig.host.json
++++ b/tsconfig.host.json
+@@ -221,6 +221,7 @@
+     "scripts/client-bundle-purity.spec.ts"
+   ],
+   "references": [
++    { "path": "./packages/host/memory" },
+     { "path": "./packages/experimental/client-ui-cot-translation/tsconfig.host.json" },
+     { "path": "./packages/experimental/cot-translation-bundle" },
+     { "path": "./packages/experimental/session-search" },
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -29,6 +29,9 @@
+ # default and only allow scripts we need. esbuild (native binary) and lefthook
+ # (git hooks) genuinely need theirs.
+ allowBuilds:
++  better-sqlite3: true
++  onnxruntime-node: true
++  sharp: false
+   esbuild: true
+   lefthook: true
+   # Cross-platform boundary for the persistent PTY backend, including ConPTY on Windows.
