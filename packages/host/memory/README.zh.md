@@ -1,5 +1,8 @@
 # DSH 记忆宿主
 
+启用「四层记忆与知识库融合」后，L1 为日记和分会话原文，L2 为周月报，L3 为分档 Obsidian 专题，L4 为人工确认的常驻规则。工具 memory_lookup 查索引和来源，memory_register_topic 将现有来源登记为 P1。
+
+
 服务名为 `memory`。它将项目约定和明确偏好保存在 DSH 的 `storageDomain`，在 Agent 的 `pre-step` 阶段按当前问题和工作区选择记忆。开关默认关闭，入口为「设置 → 记忆」。
 
 ## 四层如何配合

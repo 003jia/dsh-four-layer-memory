@@ -1,5 +1,8 @@
 # DSH Memory Host
 
+Four-layer fusion adds workspace diaries and transcripts (L1), period digests (L2), a tiered Obsidian index (L3), and confirmed standing rules (L4). Enable it in Memory settings. Use memory_lookup to follow dated evidence and memory_register_topic to register a source as P1.
+
+
 The `memory` service stores reusable project conventions and explicit preferences through DSH storage-domain. Enable it in **Settings → Memory**. The service ranks records for the current workspace and question before an agent step.
 
 ## Four layers

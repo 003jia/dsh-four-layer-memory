@@ -63,6 +63,7 @@ async function renderMemory(options: RenderMemoryOptions = {}) {
   const sessions = createSnapshotStore({ ids: [], byId: {} })
   const actions = {
     load: options.load ?? vi.fn(async () => {}),
+    fusionPreferences: vi.fn(async () => {}),
     preferences: vi.fn(async () => {}),
     save: options.save ?? vi.fn(async () => {}),
     remove: options.remove ?? vi.fn(async () => {}),

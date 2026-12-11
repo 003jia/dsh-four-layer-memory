@@ -29,7 +29,7 @@
       "patch": "cordis.patch.yml"
     }
   },
-  "version": "0.2.2-alpha.2.memory.5+source.0.2.3-alpha.2.github.1",
+  "version": "0.2.2-alpha.2.memory.6+source.0.2.3-alpha.2",
   "files": [
     "lib",
     "lib/typert.host.js",
@@ -60,7 +60,8 @@
     "@deepseek-ai/dsh-settings": "workspace:*",
     "@deepseek-ai/dsh-storage-domain": "workspace:*",
     "@deepseek-ai/dsh-session-persistence": "workspace:*",
-    "@deepseek-ai/dsh-session-query": "workspace:*"
+    "@deepseek-ai/dsh-session-query": "workspace:*",
+    "@deepseek-ai/dsh-tools": "workspace:*"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/dsh-session-query": {
@@ -86,6 +87,7 @@
     "@deepseek-ai/dsh-session-persistence": "workspace:*",
     "@deepseek-ai/dsh-session-query": "workspace:*",
     "@deepseek-ai/dsh-sdk-client": "workspace:*",
-    "@deepseek-ai/dsh-loader-smoke": "workspace:*"
+    "@deepseek-ai/dsh-loader-smoke": "workspace:*",
+    "@deepseek-ai/dsh-tools": "workspace:*"
   }
 }

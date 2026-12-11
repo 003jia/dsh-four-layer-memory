@@ -48,6 +48,7 @@ function register(ctx: ClientContext): void {
     save: async (id, workspace, content) => { accept(await ctx.remote.memoryLayers.save({ id, workspace, content })) },
     remove: async (id) => { accept(await ctx.remote.memoryLayers.deleteEntry({ id })) },
     extract: async (id) => { accept(await ctx.remote.memoryLayers.extract({ sessionId: id })) },
+    fusionPreferences: async (enabled) => { accept(await ctx.remote.memoryLayers.fusionPreferences({ enabled })) },
     mem0Preferences: async (enabled) => { accept(await ctx.remote.memoryLayers.mem0Preferences({ enabled })) },
     prepareMem0: async () => { accept(await ctx.remote.memoryLayers.prepareMem0({})) },
     layers: {

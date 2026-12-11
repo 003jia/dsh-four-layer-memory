@@ -124,6 +124,9 @@ export interface MemoryReviewCounts {
 
 /** Settings and durable memories visible to a trusted local settings client. */
 export interface MemorySnapshot {
+  /** Selected portable memory / knowledge retrieval mode. */
+  fusionEnabled?: boolean
+  fusionStatus?: { entries: number; characters: number; p0: number; p1: number; p2: number; daily: number; weekly: number; monthly: number; obsidian: boolean }
   enabled: boolean
   autoExtract: boolean
   /** Completed human turns required for an automatic summary batch. */

@@ -31,6 +31,7 @@ export interface MemorySettingsInjected {
   save: (id: MemoryId | null, workspace: string, content: string) => Promise<void>
   remove: (id: MemoryId) => Promise<void>
   extract: (sessionId: SessionId) => Promise<void>
+  fusionPreferences: (enabled: boolean) => Promise<void>
   mem0Preferences: (enabled: boolean) => Promise<void>
   prepareMem0: () => Promise<void>
   layers: MemoryLayerActions
@@ -341,7 +342,7 @@ function MemoryEntryView({ item, confirming, busy, formOpen, t, onEdit, onRemove
 
 /** Render the dependent preferences, saved facts, and manual extraction. */
 export function MemorySettings({ useMemory, useSessions, load, preferences, save, remove, extract,
-  mem0Preferences, prepareMem0, layers, t }: MemorySettingsProps) {
+  fusionPreferences, mem0Preferences, prepareMem0, layers, t }: MemorySettingsProps) {
   const memory = useMemory(value => value)
   const sessions = useSessions(state => state)
   const [selectedSession, setSelectedSession] = useState<SessionId | null>(null)
@@ -459,6 +460,15 @@ export function MemorySettings({ useMemory, useSessions, load, preferences, save
       </div>
       <div className={css.settingRow}>
         <div className={css.settingCopy}>
+          <strong className={css.settingTitle}>{t('fusion')}</strong>
+          <p className={css.settingDesc}>{t('fusionDescription')}</p>
+        </div>
+        <Switch label={t('fusion')} checked={memory?.fusionEnabled ?? false} disabled={busy || !memory?.enabled}
+          onChange={(checked) => { run(() => fusionPreferences(checked)) }} />
+      </div>
+      {!memory?.fusionEnabled && <>
+      <div className={css.settingRow}>
+        <div className={css.settingCopy}>
           <div className={css.settingTitleRow}>
             <strong className={css.settingTitle}>{t('autoExtract')}</strong>
             {!memory?.enabled && <Tag tone="quiet">{t('dependency')}</Tag>}
@@ -491,9 +501,21 @@ export function MemorySettings({ useMemory, useSessions, load, preferences, save
             onChange={(checked) => { run(() => mem0Preferences(checked)) }} />
         </div>
       </div>
-      <p className={css.cardFootnote}>{t('storage')}</p>
+      </>}
+      {!memory?.fusionEnabled && <p className={css.cardFootnote}>{t('storage')}</p>}
     </div>
 
+    {memory?.fusionEnabled && memory.fusionStatus && <section className={css.settingsCard} aria-label={t('fusion')}>
+      {([
+        ['fusionL4', t('fusionL4Value').replace('{n}', String(memory.fusionStatus.entries)).replace('{c}', String(memory.fusionStatus.characters))],
+        ['fusionL3', (memory.fusionStatus.obsidian ? 'Obsidian' : t('fusionLocal')) + ' · P0 ' + memory.fusionStatus.p0 + ' / P1 ' + memory.fusionStatus.p1 + ' / P2 ' + memory.fusionStatus.p2],
+        ['fusionL2', t('fusionL2Value').replace('{w}', String(memory.fusionStatus.weekly)).replace('{m}', String(memory.fusionStatus.monthly))],
+        ['fusionL1', t('fusionL1Value').replace('{n}', String(memory.fusionStatus.daily))],
+      ] as const).map(([label, value]) => <div className={css.settingRow} key={label}>
+        <strong className={css.settingTitle}>{t(label)}</strong><span className={css.settingDesc}>{value}</span>
+      </div>)}
+    </section>}
+    {!memory?.fusionEnabled && <>
     <section className={css.listSection} aria-label={t('sectionList')}>
       <div className={css.sectionHead}>
         <div className={css.sectionTitleRow}>
@@ -647,6 +669,7 @@ export function MemorySettings({ useMemory, useSessions, load, preferences, save
     </div>
 
     <MemoryLayersPanel actions={layers} revision={memory} t={t} />
+    </>}
 
     {memory !== null && ((!formOpen && error) || memory.error) && (
       <p className={css.inlineError} role="alert">{(!formOpen && error) || memory.error}</p>

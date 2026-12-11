@@ -27,6 +27,7 @@ export const memoryLayersContribution: TypertRemoteContribution = {
     { method: 'save', schema: saveRequest },
     { method: 'deleteEntry', schema: entryRequest },
     { method: 'extract', schema: extractRequest },
+    { method: 'fusionPreferences', schema: mem0Request },
     { method: 'mem0Preferences', schema: mem0Request },
     { method: 'prepareMem0', schema: inspectRequest },
     { method: 'inspect', schema: inspectRequest },
@@ -59,6 +60,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'memoryLayers/save': (request: z.input<typeof saveRequest>) => Result<MemorySnapshot>
     'memoryLayers/deleteEntry': (request: z.input<typeof entryRequest>) => Result<MemorySnapshot>
     'memoryLayers/extract': (request: z.input<typeof extractRequest>) => Result<MemorySnapshot>
+    'memoryLayers/fusionPreferences': (request: z.input<typeof mem0Request>) => Result<MemorySnapshot>
     'memoryLayers/mem0Preferences': (request: z.input<typeof mem0Request>) => Result<MemorySnapshot>
     'memoryLayers/prepareMem0': (request: z.input<typeof inspectRequest>) => Result<MemorySnapshot>
     'memoryLayers/inspect': (request: z.input<typeof inspectRequest>) => Result<MemoryLayersSnapshot>

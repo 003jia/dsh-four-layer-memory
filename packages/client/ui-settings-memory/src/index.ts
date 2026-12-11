@@ -44,6 +44,11 @@ class MemoryLayers extends TypertRemoteService {
   }
 
   @Remote
+  fusionPreferences(request: z.input<typeof mem0Request>) {
+    return this.ctx.memory.fusionPreferences(mem0Request.parse(request).enabled)
+  }
+
+  @Remote
   mem0Preferences(request: z.input<typeof mem0Request>) {
     return this.ctx.memory.mem0Preferences(mem0Request.parse(request).enabled)
   }

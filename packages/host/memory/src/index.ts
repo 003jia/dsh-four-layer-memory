@@ -24,6 +24,9 @@ import { reviewSignal } from './trigger.ts'
 import { openReviewLog } from './review-log.ts'
 import type { DreamReport, MemoryEntry, MemoryEvidence, MemoryId, MemoryLayersSnapshot, MemorySnapshot, MemorySourceView } from './types.ts'
 
+import { Fusion } from './fusion.ts'
+import { archiveEvent, installLookup } from './fusion-dsh.ts'
+
 export type * from './types.ts'
 
 declare module '@deepseek-ai/cordis' {
@@ -34,6 +37,8 @@ declare module '@deepseek-ai/cordis' {
 export interface Config {
   /** Whether saved memory participates in Agent requests and extraction. */
   enabled: Volatile<boolean>
+  /** File-based DSH / Obsidian fusion instead of automatic semantic recall. */
+  fusionEnabled: Volatile<boolean>
   /** Whether batched human turns and direct remember requests trigger a review. */
   autoExtract: Volatile<boolean>
   /** Completed human turns required before an automatic summary review. */
@@ -100,6 +105,7 @@ export class LocalMemory extends TypertRemoteService {
   static inject = ['settings', 'storageDomain', 'sessions', 'sessionPersistence', 'agents', 'llm']
   static Config = schema.object({
     enabled: schema.boolean().default(false).volatile(),
+    fusionEnabled: schema.boolean().default(false).volatile(),
     autoExtract: schema.boolean().default(true).volatile(),
     autoExtractTurns: schema.number().step(1).min(1).max(100).default(5),
     minMemoryValue: schema.number().step(1).min(4).max(5).default(4),
@@ -129,7 +135,9 @@ export class LocalMemory extends TypertRemoteService {
   })
 
   private domain!: Domain<typeof memoryDomain>
-  private settings: () => Omit<Config, 'enabled' | 'autoExtract' | 'useMem0'> & { enabled: boolean; autoExtract: boolean; useMem0: boolean }
+  private settings: () => Omit<Config, 'enabled' | 'fusionEnabled' | 'autoExtract' | 'useMem0'> & { enabled: boolean; fusionEnabled: boolean; autoExtract: boolean; useMem0: boolean }
+  private fusion: Fusion | undefined
+  private fusionTurns = new WeakMap<Session, number>()
   private mem0: Mem0Index
   private writes: Promise<unknown> = Promise.resolve()
   private extractions: Promise<unknown> = Promise.resolve()
@@ -155,11 +163,20 @@ export class LocalMemory extends TypertRemoteService {
   constructor(ctx: Context, config: Config) {
     super(ctx, 'memory')
     localDay(0, config.timeZone)
-    this.settings = () => ({ ...config, enabled: config.enabled.get(), autoExtract: config.autoExtract.get(),
+    this.settings = () => ({ ...config, enabled: config.enabled.get(), fusionEnabled: config.fusionEnabled.get(), autoExtract: config.autoExtract.get(),
       useMem0: config.useMem0.get() })
     this.mem0 = new Mem0Index({ directory: config.mem0Directory || join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'mem0'),
       model: config.embeddingModel, maxEntries: config.maxEntries, timeoutMs: config.mem0TimeoutMs,
       limit: config.mem0RecallLimit, threshold: config.mem0Threshold })
+  }
+
+  private fusionStore(): Fusion {
+    return this.fusion ??= new Fusion(process.env.DSH_HOME || join(homedir(), '.dsh'), this.settings().timeZone)
+  }
+
+  private activeFusion(): Fusion | undefined {
+    const { enabled, fusionEnabled } = this.settings()
+    return enabled && fusionEnabled && !this.stopped ? this.fusionStore() : undefined
   }
 
   /** Open local storage before publishing the service and drain its work on unload. */
@@ -171,16 +188,31 @@ export class LocalMemory extends TypertRemoteService {
       this.active?.abort()
       await this.mem0.close()
       await Promise.allSettled([this.extractions, this.writes, this.scheduledRun])
+      this.fusion?.close()
       await this.domain.close()
     }
+    installLookup(this.ctx, () => this.activeFusion())
+    const maintain = () => {
+      try {
+        const fusion = this.activeFusion()
+        if (fusion) fusion.tick()
+        else this.maybeScheduleDream()
+      } catch (error) { this.error = 'Memory maintenance: ' + (error instanceof Error ? error.message : String(error)) }
+    }
     this.ctx.effect(() => {
-      const timer = setInterval(() => { this.maybeScheduleDream() }, 60_000)
+      const timer = setInterval(maintain, 60_000)
       timer.unref()
-      this.maybeScheduleDream()
+      maintain()
       return () => { clearInterval(timer) }
     }, 'memory nightly preview')
     this.ctx.on('session/event', (session, event) => {
       if (this.reviewSessions.has(session)) return
+      const fusion = this.activeFusion()
+      if (fusion) {
+        try { archiveEvent(fusion, session, event) }
+        catch (error) { this.error = 'Memory journal: ' + (error instanceof Error ? error.message : String(error)) }
+        return
+      }
       if (event.type === 'turn/start') {
         this.clearIdleTimer(session.id)
         this.recalled.set(session, { turn: event.data.turn, text: null, ids: [] })
@@ -205,6 +237,18 @@ export class LocalMemory extends TypertRemoteService {
         ?? agent.session.deriveMessages().findLast(message => message.role === 'user' && message.source.kind === 'user')
       const query = latestUser !== undefined
         ? latestUser.content.filter(block => block.type === 'text').map(block => block.text).join('\n') : ''
+      const fusion = this.activeFusion()
+      if (fusion) {
+        if (this.fusionTurns.get(agent.session) === turn) return decision
+        let text: string
+        try { text = fusion.context(query) }
+        catch (error) {
+          this.error = 'L4: ' + (error instanceof Error ? error.message : String(error))
+          text = 'L4 常驻记忆不可用。查证日期和知识库原文后回答，可用 memory_lookup 查阅索引。'
+        }
+        this.fusionTurns.set(agent.session, turn)
+        return { ...decision, messages: [...decision.messages, createUserMessage({ source: { kind: 'memory' }, content: [{ type: 'text', text }] })] }
+      }
       const recall = await this.recall(workspace, query)
       if (this.stopped || !this.settings().enabled) return decision
       const recalled = this.recalled.get(agent.session)
@@ -229,8 +273,12 @@ export class LocalMemory extends TypertRemoteService {
    */
   @Remote
   snapshot(): MemorySnapshot {
+    let fusionStatus: MemorySnapshot['fusionStatus']
+    try { fusionStatus = this.activeFusion()?.status() }
+    catch (error) { this.error = 'Four-layer memory: ' + (error instanceof Error ? error.message : String(error)) }
     return {
-      enabled: this.settings().enabled, autoExtract: this.settings().autoExtract, autoExtractTurns: this.settings().autoExtractTurns,
+      ...fusionStatus ? { fusionStatus } : {},
+      enabled: this.settings().enabled, fusionEnabled: this.settings().fusionEnabled, autoExtract: this.settings().autoExtract, autoExtractTurns: this.settings().autoExtractTurns,
       entries: this.domain.global.get().entries.map(({ detail: _detail, ...entry }) => entry),
       extracting: this.pending > 0, error: this.error, lastReview: this.domain.global.get().lastReview,
       mem0: { ...this.mem0.snapshot(), enabled: this.settings().useMem0 },
@@ -260,8 +308,21 @@ export class LocalMemory extends TypertRemoteService {
     return this.snapshot()
   }
 
+  /** Persist the selected recall and archival mode. */
+  @Remote
+  async fusionPreferences(enabled: boolean): Promise<MemorySnapshot> {
+    if (enabled) {
+      this.fusionStore().knowledge()
+      this.clearIdleTimers()
+      this.generation++
+      this.active?.abort()
+    }
+    await this.ctx.settings.update('memory', { fusionEnabled: enabled })
+    return this.snapshot()
+  }
+
   private isActiveMem0(): boolean {
-    return this.settings().useMem0 && !this.stopped
+    return !this.settings().fusionEnabled && this.settings().useMem0 && !this.stopped
   }
 
   private async syncIndex(force = false): Promise<void> {
@@ -560,7 +621,7 @@ export class LocalMemory extends TypertRemoteService {
   }
 
   private maybeScheduleDream(): void {
-    if (this.stopped || this.scheduledRun !== undefined || !this.settings().enabled) return
+    if (this.settings().fusionEnabled || this.stopped || this.scheduledRun !== undefined || !this.settings().enabled) return
     const state = this.domain.global.get()
     const layers = state.layers
     if (layers?.scheduled !== true) return
@@ -684,7 +745,7 @@ export class LocalMemory extends TypertRemoteService {
   private schedule(session: Session, automatic: boolean, idle = false): Promise<void> {
     this.pending++
     const result = this.extractions.then(async () => {
-      if (this.stopped || !this.settings().enabled || (automatic && !this.settings().autoExtract)) return
+      if (this.settings().fusionEnabled || this.stopped || !this.settings().enabled || (automatic && !this.settings().autoExtract)) return
       await this.extractNow(session, automatic, idle)
     }).finally(() => { this.pending-- })
     this.extractions = result.then(() => undefined, () => undefined)

@@ -10,7 +10,8 @@
     "@deepseek-ai/dsh-settings": "0.2.1-alpha.2 || 0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.2-alpha.2 || 0.2.2-rc.5 || 0.2.3-alpha.2",
     "@deepseek-ai/dsh-storage-domain": "0.2.1-alpha.2 || 0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.2-alpha.2 || 0.2.2-rc.5 || 0.2.3-alpha.2",
     "@deepseek-ai/dsh-session-persistence": "0.2.1-alpha.2 || 0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.2-alpha.2 || 0.2.2-rc.5 || 0.2.3-alpha.2",
-    "@deepseek-ai/dsh-session-query": "0.2.2-alpha.2 || 0.2.2-rc.5 || 0.2.3-alpha.2"
+    "@deepseek-ai/dsh-session-query": "0.2.2-alpha.2 || 0.2.2-rc.5 || 0.2.3-alpha.2",
+    "@deepseek-ai/dsh-tools": "0.2.1-alpha.2 || 0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.2-alpha.2 || 0.2.2-rc.5 || 0.2.3-alpha.2"
   },
   "@deepseek-ai/dsh-client-ui-settings-memory": {
     "@deepseek-ai/cordis": "~4.0.4 || 4.0.5 || 4.0.6-alpha.1 || 4.1.0 || 4.2.0-alpha.1",
@@ -18,7 +19,7 @@
     "@deepseek-ai/dsh-client-locale": "0.2.0-rc.2 || 0.2.1-alpha.2 || 0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.2-alpha.2 || 0.2.2-rc.5 || 0.2.3-alpha.2",
     "@deepseek-ai/dsh-client-store": "0.2.0-rc.2 || 0.2.1-alpha.2 || 0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.2-alpha.2 || 0.2.2-rc.5 || 0.2.3-alpha.2",
     "@deepseek-ai/dsh-client-ui-settings": "0.2.0-rc.2 || 0.2.1-alpha.2 || 0.2.1-rc.2 || 0.2.1-rc.3 || 0.2.2-alpha.2 || 0.2.2-rc.5 || 0.2.3-alpha.2",
-    "@deepseek-ai/dsh-host-memory": "0.2.2-alpha.2 || 0.2.2-alpha.2.memory.2 || 0.2.2-rc.5 || 0.2.3-alpha.2 || 0.2.2-alpha.2.memory.5",
+    "@deepseek-ai/dsh-host-memory": "0.2.2-alpha.2 || 0.2.2-alpha.2.memory.2 || 0.2.2-rc.5 || 0.2.3-alpha.2 || 0.2.2-alpha.2.memory.5 || 0.2.2-alpha.2.memory.6",
     "@deepseek-ai/dsh-typert-protocol": "0.2.2-alpha.2 || 0.2.2-rc.5 || 0.2.3-alpha.2",
     "@deepseek-ai/dsh-typert-registry": "0.2.2-alpha.2 || 0.2.2-rc.5 || 0.2.3-alpha.2"
   }

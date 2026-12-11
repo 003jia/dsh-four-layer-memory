@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-client-ui-settings-memory",
   "description": "Memory preferences, extraction and saved memory management",
-  "version": "0.2.2-alpha.2.memory.2.ui.4+source.0.2.3-alpha.2.github.1",
+  "version": "0.2.2-alpha.2.memory.2.ui.5+source.0.2.3-alpha.2",
   "type": "module",
   "license": "MIT",
   "main": "lib/index.js",
